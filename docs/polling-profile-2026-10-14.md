@@ -714,3 +714,352 @@ confound attribution to removing HTTP pollers. Current performance supports keep
 the selected three-second target; remaining connection closures and rare read
 failures deserve separate investigation before claiming long-term fault-free
 operation. No control changes were made.
+
+## 2026-10-17 morning follow-up: 0.2.7 after entity audit
+
+Read-only MCP inspection around 09:30 Europe/Brussels. Runtime diagnostics confirm
+0.2.7 loaded, 21 selected groups, ACOutW (`acout_w_1284`) fast target 3 s,
+regular target 120 s and request spacing 1 s. No pending writes or explicit refresh
+reads. Logging remains INFO; no settings, entity enablement or battery controls
+were changed. The prior all-entity audit's temporary workload has ended.
+
+The built-in Indevolt HTTP integration is still user-disabled and not loaded.
+The Indevolt integration search returns only that entry and the active Modbus
+entry. The second previously reported HTTP poller remains unidentified; EVCC's
+HA integration is loaded, which does not prove its backend polls this battery.
+The intervention therefore cannot be independently verified in full.
+
+History range: **2026-10-17T09:12:00+02:00–2026-10-17T09:30:00+02:00**.
+All three histories were complete without pagination. Synthetic window-start
+records were excluded from change counts and gaps.
+
+| Diagnostic rolling sample | Result |
+| --- | --- |
+| ACOutW latest 100 successful-poll gaps | mean 3.054 s, median 3.068 s, p95 4.201 s, range 1.498–4.867 s |
+| ACOutW latest 100 completion-lateness samples | median 0.088 s, p95 1.166 s, maximum 2.191 s |
+| Battery latest 100 successful-poll gaps | mean 120.638 s, median 120.381 s, p95 121.744 s, maximum 121.968 s |
+| SOC latest 100 successful-poll gaps | mean 120.609 s, median 120.376 s, p95 121.746 s, maximum 122.114 s |
+| Last 100 read-operation durations including pacing/recovery | mean 0.583 s, median 0.378 s, p95 1.421 s, range 0.161–1.737 s |
+
+These rolling samples span different periods: 100 fast gaps cover roughly five
+minutes, while 100 regular gaps cover over three hours. They are not all confined
+to the 18-minute recorder window. Wire response latency was not measured; operation
+durations include pacing/recovery, and poll-completion gaps also include scheduling.
+
+Recorder observations:
+
+- ACOutW started at 0 W and changed five times (-2, 81, 0, 74, 0 W), all between
+  09:24:05 and 09:24:41. Four change gaps: median 3.278 s, maximum 26.978 s.
+  The long unchanged periods do not imply missed polls.
+- Battery power started at 0 W and changed three times (17, 14, 0 W). Two change
+  gaps were 120.171 and 121.948 s.
+- SOC started at 4.4%, then changed to 4.3% and 4.2%, 482.553 s apart. Diagnostics
+  show successful polling around 120 s, so this sparse state-change cadence is
+  not a scheduler delay.
+- No unavailable or unknown states occurred for these entities in the window.
+
+Snapshot ages: ACOutW 0.102 s, battery power 94.789 s, SOC 91.705 s; maximum
+selected-field age 120.327 s. The current failed-field map is empty. Worker-lifetime
+counters show 22646 successful group reads and 16 failures (about 0.071% of
+attempts), with 2270 disconnects. ACOutW has 15101 successes / 10 failures;
+battery and SOC each have 377 successes / zero failures. These cumulative counters
+are not failure counts for the 18-minute window and do not establish continuous
+fault-free operation.
+
+The bounded INFO log fetch spans 08:34:53–09:30:32 and covers the requested window.
+Within 09:12–09:30 there are 54 connection-establishment lines naming the Indevolt
+endpoint and 54 generic remote-closure lines. Closure messages lack endpoint
+identity, so they cannot independently prove an exact device-specific count.
+No Modbus WARNING/ERROR, reset or timeout lines were present in that window;
+the integration-specific system-log query also returned no entries. Closures and
+reconnections persist even though current selected fields are healthy.
+
+Compared with the 0.2.0 baseline, median operation duration is 0.378 s versus
+approximately 8.5 s and no unavailability was recorded versus three episodes.
+The current fast target is ACOutW, not battery power. Battery deliberately runs
+near 120 s, so its cadence is not directly comparable with the original fast-battery
+19.171 s state-change median or the earlier approximately eight-minute updates.
+Current regular polling is much more timely than that eight-minute observation,
+but the metrics and configuration differ. Fast ACOutW polling remains broadly
+similar to yesterday's 3.020 s median; today's 3.068 s median and 4.867 s maximum
+do not alone establish a regression.
+
+Release, scheduler, spacing, fast target, enabled workload and battery operating
+conditions have all changed since the baseline. The battery was mostly idle near
+4% SOC today. These confounders prevent attributing improvements to removal of
+HTTP pollers. Keep the current timing settings; investigate remote closures and
+occasional cumulative failures separately if further reliability work is needed.
+No debug logging or new follow-up was enabled by this inspection.
+
+## 2026-10-18 morning follow-up: stable configured cadence
+
+Read-only MCP inspection around 09:30 Europe/Brussels. Runtime 0.2.7 is loaded;
+ACOutW remains the fast target at 3 s, regular polling 120 s and request spacing
+1 s. There are 21 selected groups, no pending writes/explicit refresh reads, and
+logging remains INFO. No controls, polling settings, integration enablement or
+logging levels were changed.
+
+The official Indevolt HTTP entry remains user-disabled/not loaded. The Indevolt
+search returns only that entry and the active Modbus entry. The second reported
+HTTP poller is still unidentified. EVCC's HA entry remains loaded, which does not
+establish whether its backend polls this device.
+
+Explicit recorder range: `2026-10-18T09:12:00+02:00` through
+`2026-10-18T09:30:00+02:00`. All three responses were complete, without pagination.
+Synthetic start-boundary states were excluded from change counts and gaps.
+
+| Diagnostic metric, latest 100 samples | Result |
+| --- | --- |
+| ACOutW successful-poll gaps | mean 2.993 s; median 3.021 s; p95 3.830 s; range 1.433–4.258 s |
+| ACOutW completion lateness | median 0.104 s; p95 1.134 s; maximum 1.547 s |
+| Battery successful-poll gaps | mean 120.652 s; median 120.383 s; p95 121.861 s; maximum 123.332 s |
+| SOC successful-poll gaps | mean 120.631 s; median 120.377 s; p95 121.759 s; maximum 123.336 s |
+| Read-operation duration including pacing/recovery | mean 0.602 s; median 0.416 s; p95 1.431 s; range 0.185–1.699 s |
+
+The fast rolling sample spans about five minutes; regular samples span over
+three hours. They are not identical to the recorder window. Wire latency was not
+measured. Operation durations include pacing/recovery, whereas completion gaps
+also reflect scheduling; neither should be relabeled as wire-response latency.
+
+Recorder findings:
+
+- ACOutW: 74 numeric changes, -22 to 248 W; 73 gaps with median 3.063 s,
+  p95 6.391 s and maximum 55.090 s. The final change was to 0 W at 09:17:02;
+  the unchanged tail to 09:30 is not evidence of an outage.
+- Battery: five numeric changes, -169 to 23 W; four gaps with median 120.535 s
+  and range 120.228–121.452 s. Last change to 0 W at 09:20:28.
+- SOC: three changes within 3.8–4.0%; two gaps of 120.370 and 121.598 s.
+  Last change was to 4.0% at 09:16:31.
+- No unavailable or unknown states appeared for these three entities.
+
+Unchanged successful readings need not create recorder changes. In particular,
+55-second change gaps and long constant tails do not establish missing polls.
+Snapshot ages were ACOutW 2.610 s, battery 3.891 s and SOC 0.409 s; maximum
+selected-field age 117.039 s. The current failed-field map is empty.
+
+Worker counters: 24889 successful reads, nine failures (about 0.036% of attempts)
+and 2492 disconnects. ACOutW accounts for 16593 successes/seven failures;
+battery and SOC each have 415 successes/zero failures. Today's failure counter
+is lower than yesterday's 16, so these counters must not be subtracted across
+snapshots or interpreted as a continuous worker lifetime. A reset/reload/restart
+or equivalent counter reset occurred; its timing was not independently verified.
+These totals cannot identify failures within the 18-minute recorder window.
+
+The bounded INFO log sample spans 08:34:55–09:30:23, covering the requested window.
+Within 09:12–09:30 it contains 54 connection-establishment lines identifying the
+Indevolt endpoint and 54 generic remote-closure lines. Generic closure messages
+lack endpoint identity, so their device-specific count is not independently
+confirmed. No Modbus WARNING/ERROR, reset or timeout lines appeared in this window.
+Closures therefore persist despite healthy current reads.
+
+The 3.021 s fast median and approximately 120.4 s regular medians remain close
+to configured targets and yesterday's results. Median read-operation duration
+is 0.416 s versus the original approximately 8.5 s, with no observed unavailability
+versus three baseline episodes. However, ACOutW is now fast and battery is regular:
+the original battery state-change median of 19.171 s and earlier approximately
+eight-minute updates are different metrics/configurations, not direct fast-target
+comparisons. Current regular completed reads are around two minutes.
+
+Changed software, scheduler, timing settings, selected register and mostly idle
+low-SOC workload prevent causal attribution to the HTTP-poller reduction. Keep the
+current timing settings; investigate recurrent closures and occasional failures
+separately if more reliability work is desired. No new monitoring was scheduled.
+
+## 2026-10-19 morning follow-up: idle battery, polls still current
+
+Read-only MCP check around 09:30 Europe/Brussels. Runtime 0.2.7 remains loaded,
+with ACOutW fast target 3 s, regular target 120 s, spacing 1 s and 21 groups.
+No queued writes/explicit refresh reads. Logging remains INFO. The official
+Indevolt HTTP entry remains user-disabled/not loaded. Only that entry and Modbus
+appear in the Indevolt integration search; the second reported HTTP poller remains
+unidentified. EVCC's HA entry is loaded, which does not verify backend polling.
+No controls, settings, enablement or logging levels were changed.
+
+Explicit history range: `2026-10-19T09:12:00+02:00` through
+`2026-10-19T09:30:00+02:00`. Responses were complete without pagination. ACOutW
+and battery power remained at 0 W throughout; SOC changed once from 4.7% to 4.6%
+at 09:22:36. No unavailable/unknown states occurred. Excluding the synthetic
+start-boundary records leaves no pair of changes for any entity, so state-change
+cadence cannot be measured today. Constant state is not evidence of missed polls.
+
+| Diagnostic rolling sample, latest 100 | Result |
+| --- | --- |
+| ACOutW successful-poll gaps | mean 3.012 s; median 3.016 s; p95 3.896 s; range 1.574–4.399 s |
+| ACOutW completion lateness | median 0.096 s; p95 1.170 s; maximum 1.441 s |
+| Battery successful-poll gaps | mean 120.615 s; median 120.379 s; p95 121.857 s; maximum 122.098 s |
+| SOC successful-poll gaps | mean 120.600 s; median 120.369 s; p95 121.660 s; maximum 121.901 s |
+| Read-operation durations including pacing/recovery | mean 0.590 s; median 0.435 s; p95 1.441 s; range 0.155–1.585 s |
+
+The fast rolling sample spans about five minutes and regular samples over three
+hours; these are not the same window as recorder history. Wire latency was not
+measured. Operation duration includes pacing/recovery, and successful completion
+gaps include scheduling. Neither is a wire-response measurement.
+
+Snapshot ages: ACOutW 2.396 s, battery 0.757 s, SOC 116.086 s, maximum selected
+field 116.086 s. Current failed-field map is empty. Worker counters: 24147
+successes, 39 failures (about 0.161% of attempts), 2419 disconnects. ACOutW has
+16095 successes/14 failures; battery 403/1; SOC 402/1. Success and disconnect
+counts are lower than yesterday, indicating a counter-lifetime discontinuity;
+do not subtract across days or attribute all 39 failures to this 18-minute window.
+A retained HA bootstrap warning also mentions this integration among many entries
+awaiting setup; it is not a current Modbus-specific error.
+
+The INFO log fetch spans 08:35:36–09:30:21. Within 09:12–09:30, 54 connection
+establishments name the Indevolt endpoint and 53 generic remote-closure lines
+appear. Generic closures do not identify the endpoint independently. No Modbus
+WARNING/ERROR, reset or timeout lines appeared in the requested window.
+
+Fast and regular successful-poll medians remain close to their configured targets
+and yesterday's 3.021 s / approximately 120.4 s results. Median operation duration
+is 0.435 s versus the original approximately 8.5 s; no unavailability was recorded
+versus three baseline episodes. Battery is now deliberately regular, so its
+120-second completed polls are not a direct comparison with the original fast
+battery's 19.171-second state-change median or earlier approximately eight-minute
+updates. Software, scheduler, spacing, target register and operating workload
+have changed; the idle low-SOC battery is another confounder. Improvements cannot
+be attributed solely to disabling HTTP pollers.
+
+Keep current polling settings. Recurrent closures and worker-lifetime failures
+remain worth investigating separately; today's window does not establish
+long-term fault-free behavior. No new follow-up was scheduled by this inspection.
+
+## 2026-10-20 midday follow-up
+
+Read-only MCP inspection around 12:03 Europe/Brussels. Runtime 0.2.7 loaded;
+ACOutW fast target 3 s, regular target 120 s, spacing 1 s, 21 selected groups,
+no pending writes/explicit refresh reads, logging INFO. No settings, controls,
+entity/integration enablement or logging levels were changed. The official HTTP
+Indevolt entry remains user-disabled/not loaded. The second reported HTTP poller
+is still unidentified; EVCC's HA entry remains loaded, which does not establish
+backend battery polling.
+
+Explicit history window: `2026-10-20T11:45:00+02:00` through
+`2026-10-20T12:03:00+02:00`. All three results were complete without pagination;
+synthetic window-start records were excluded from change/gap calculations.
+
+| Latest 100 diagnostic samples | Result |
+| --- | --- |
+| ACOutW successful-poll gaps | mean 3.032 s; median 3.021 s; p95 4.034 s; range 1.587–4.709 s |
+| ACOutW completion lateness | median 0.103 s; p95 1.134 s; maximum 1.794 s |
+| Battery successful-poll gaps | mean 120.616 s; median 120.419 s; p95 121.699 s; maximum 121.909 s |
+| SOC successful-poll gaps | mean 120.605 s; median 120.371 s; p95 121.704 s; maximum 122.499 s |
+| Read-operation durations including pacing/recovery | mean 0.578 s; median 0.419 s; p95 1.429 s; range 0.170–1.637 s |
+
+Fast-gap samples cover roughly five minutes; regular samples span more than three
+hours. They do not share the recorder window. Operation duration includes pacing
+and recovery; successful-poll gaps also include scheduling. Wire-response latency
+was not measured and cannot be inferred directly from these durations.
+
+Recorder: ACOutW changed 186 times (-235 to 60 W), with 185 change gaps: median
+3.084 s, p95 6.703 s, maximum 176.802 s. Its final change was to 0 W at 12:00:37.
+Battery changed nine times (0–229 W), with eight gaps: median 120.394 s, range
+120.173–121.699 s. SOC started at 7.4% and changed five times through 7.3–6.6%,
+with four gaps: median 120.370 s, range 120.214–121.292 s. No unavailable or
+unknown states were returned. Identical successful readings need not produce
+recorder changes, so the long ACOutW change gap alone does not demonstrate an
+outage. The rolling diagnostic sample does not reconstruct every poll throughout
+the entire history window.
+
+Snapshot ages: ACOutW 2.834 s, battery 0.326 s, SOC 117.985 s; maximum selected
+field age 117.985 s. Current failed-field map is empty. Worker totals: 28336
+successful reads, 58 failures (about 0.204% of attempts), 2841 disconnects.
+ACOutW has 18862 successes/35 failures; battery 474/1; SOC 473/1. These totals
+are not failures within the 18-minute window. Daily worker continuity was not
+verified, so cross-day subtraction is inappropriate. A retained HA bootstrap
+warning includes Indevolt among many integrations awaiting setup; it does not
+establish a current Modbus-specific failure.
+
+The INFO log fetch covers 11:07:52–12:03:22. Within the requested window there
+are 53 connection-establishment lines identifying the Indevolt endpoint and 53
+generic remote-closure lines. Generic closure messages lack endpoint identity.
+No Modbus WARNING/ERROR, reset or timeout lines appeared in the window. Repeated
+connection closures therefore remain observable despite healthy current reads.
+
+Cadence remains broadly stable versus yesterday (fast median 3.016 s, regular
+approximately 120.4 s). Median operation duration is 0.419 s versus the original
+approximately 8.5 s; no unavailability was recorded versus three baseline episodes.
+Battery now intentionally runs on the regular 120-second schedule, so this is not
+a like-for-like comparison with the original fast-battery state-change median of
+19.171 s or the earlier approximately eight-minute updates. Current regular
+successful reads are around two minutes. Unlike yesterday's idle battery, today
+included low-SOC discharge. Changes in workload, release, scheduler, fast target
+and timing settings prevent attributing improvements solely to HTTP-poller removal.
+
+Recommendation: retain current timing settings. Investigate recurrent closures
+and cumulative failures separately before claiming long-term fault-free operation.
+No debug logging or new follow-up was enabled by this inspection.
+
+## 2026-10-21 morning follow-up: brief ACOutW unavailability
+
+Read-only MCP inspection around 09:30 Europe/Brussels. Runtime 0.2.7 remains
+loaded with ACOutW fast target 3 s, regular target 120 s, request spacing 1 s,
+21 groups, no queued writes/explicit refresh reads, and INFO logging. Official
+Indevolt HTTP remains user-disabled/not loaded; only it and Modbus appear in the
+Indevolt integration search. The second reported HTTP poller remains unidentified.
+EVCC's HA entry is loaded, which does not establish backend device polling.
+No controls, settings, enablement or logging levels were changed.
+
+Explicit recorder range: `2026-10-21T09:12:00+02:00` through
+`2026-10-21T09:30:00+02:00`. All responses were complete without pagination.
+Synthetic start-boundary records were excluded from change/gap calculations.
+
+**One ACOutW unavailable episode:** numeric 63 W at 09:13:05.684, unavailable at
+09:13:10.440, then 66 W at 09:13:16.025. Recorded unavailable duration was
+**5.585 seconds**, with automatic recovery. At 09:13:11.209, tmodbus warned that
+it discarded an unexpected transaction-ID-2 response (unit 1, function 3, value
+0x0041). This is temporally consistent with a delayed/unmatched response, but
+without paired request timing it does not establish wire latency or root cause.
+Battery power and SOC had no unavailable or unknown states.
+
+| Latest 100 diagnostic samples | Result |
+| --- | --- |
+| ACOutW successful-poll gaps | mean 3.021 s; median 3.020 s; p95 3.953 s; range 1.687–4.588 s |
+| ACOutW completion lateness | median 0.116 s; p95 1.130 s; maximum 1.562 s |
+| Battery successful-poll gaps | mean 120.578 s; median 120.372 s; p95 121.741 s; maximum 122.415 s |
+| SOC successful-poll gaps | mean 120.609 s; median 120.414 s; p95 121.744 s; maximum 122.010 s |
+| Read-operation durations including pacing/recovery | mean 0.627 s; median 0.452 s; p95 1.440 s; range 0.150–1.593 s |
+
+Fast rolling samples cover roughly five minutes and therefore do not include the
+09:13 incident. Regular samples cover over three hours. Operation durations
+include pacing/recovery; poll-completion gaps include scheduling. Wire-response
+latency was not measured. The recent fast maximum is not the worst gap across
+the entire recorder window.
+
+ACOutW had 191 numeric changes (0–197 W), plus the unavailable transition.
+There were 189 gaps between adjacent numeric changes, excluding transitions into
+and out of unavailable: median 3.078 s, p95 8.191 s, maximum 11.324 s. Final
+change was to 0 W at 09:24:09. Battery had nine numeric changes (-131 to 23 W),
+eight gaps with median 120.316 s and range 120.178–121.605 s. SOC started at
+3.8%, changed six times within 3.9–4.3%, and ended at 4.2%; five gaps had median
+120.504 s and maximum 240.944 s. Unchanged successful values need not create
+recorder changes, so state-change gaps are not a count of every successful poll.
+
+Snapshot ages: ACOutW 0.586 s, battery 16.471 s, SOC 10.430 s; maximum selected
+field age 120.763 s. Current failed-field map is empty. Worker totals: 18032
+successful group reads, 15 failures (about 0.083% of attempts), 1806 disconnects.
+ACOutW has 12017 successes/11 failures; battery 301/0; SOC 300/1. Counters are
+lower than yesterday, so worker continuity is broken; do not subtract across
+snapshots or treat these as counts within the 18-minute window. A retained HA
+bootstrap warning mentions this integration among many others awaiting setup;
+it is not evidence of a current Modbus-specific setup failure.
+
+The bounded INFO log fetch spans 08:34:59–09:30:21 and covers the requested
+window. It contains 53 connection-establishment lines naming the Indevolt endpoint,
+53 generic remote-closure lines, and the unexpected-response warning above.
+Generic closure messages lack independent endpoint identification. No other
+Modbus WARNING/ERROR, reset or timeout lines appeared in the requested window.
+
+Current successful-poll cadence remains near the configured targets and recent
+checks, but this window is not fault-free: one brief ACOutW outage occurred versus
+none in the previous daily samples and three in the original baseline. Median
+operation duration is 0.452 s versus approximately 8.5 s in 0.2.0. Current battery
+polls intentionally run around 120 s; this is not a like-for-like comparison with
+the original fast-battery state-change median of 19.171 s or the earlier roughly
+eight-minute updates. Release, scheduler, selected target, timing settings and
+low-SOC charging workload differ. Improvements cannot be attributed solely to
+removal of HTTP pollers.
+
+Keep current timing settings. The observed dropout makes stale/unavailable
+feedback handling important for control consumers; a separate targeted request/
+response capture during a recurrence would help distinguish device delay from
+transaction/recovery handling. No new follow-up or debug logging was enabled.
