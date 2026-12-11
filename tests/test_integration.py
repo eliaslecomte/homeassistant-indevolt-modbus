@@ -72,7 +72,12 @@ async def test_setup_entities_writes_and_unload(hass, unit):
         await entry.runtime_data.async_refresh()
         states = hass.states.async_all("sensor")
         assert any(state.state == "1234" for state in states)
-        assert any(state.state == "76.5" for state in states)
+        soc = hass.states.get("sensor.indevolt_battery_soc")
+        assert soc is not None
+        assert soc.state == "76.5"
+        assert soc.attributes["device_class"] == "battery"
+        assert soc.attributes["state_class"] == "measurement"
+        assert soc.attributes["unit_of_measurement"] == "%"
         # Exercise the actual control classes, including validation and readback.
         from custom_components.indevolt_modbus.number import IndevoltNumber
         from custom_components.indevolt_modbus.select import IndevoltSelect

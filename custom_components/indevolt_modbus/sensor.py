@@ -121,7 +121,10 @@ class IndevoltSensor(IndevoltEntity, SensorEntity):
         else:
             self._attr_native_unit_of_measurement = register.unit
             self._attr_device_class = UNITS.get(register.unit)
-            if register.address == 122:
+            if register.address == 7599:
+                self._attr_device_class = SensorDeviceClass.BATTERY
+                self._attr_state_class = SensorStateClass.MEASUREMENT
+            elif register.address == 122:
                 self._attr_device_class = SensorDeviceClass.POWER_FACTOR
                 self._attr_state_class = SensorStateClass.MEASUREMENT
             elif register.group == "Real Time Data" and register.unit in UNITS:
