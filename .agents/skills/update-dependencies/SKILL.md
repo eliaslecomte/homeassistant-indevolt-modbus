@@ -47,3 +47,5 @@ Recheck every entry on each run. Remove it once the blocker is gone, and add new
 - `homeassistant` 2026.10.1 and `pytest-homeassistant-custom-component` 0.13.372 are held on purpose: they
   test the minimum version in `hacs.json` (2026-12-07). Move them only together with that minimum.
 - `pymodbus` 3.13.1 matches the version Home Assistant 2026.10.1 uses; it moves with Home Assistant.
+- `habluetooth` 7.1.2 is the version in Home Assistant's `package_constraints.txt`; it moves with Home Assistant.
+  10.x removes `recover_adapter`, which the pytest plugin patches (2026-12-30).
