@@ -15,4 +15,7 @@ HACS. It uses the separate `indevolt-modbus` library from PyPI.
 - Do not change the integration `version`, tag or publish a release unless
   asked. Never write to a real device or a live Home Assistant to test.
 
+Before finishing work, follow the
+[apply-guidelines skill](.agents/skills/apply-guidelines/SKILL.md).
+
 Read `.agents/skills/update-dependencies/SKILL.md` before updating dependencies.
