@@ -2,6 +2,8 @@
 -r requirements_lint.txt
 homeassistant==2026.10.1
 pytest-homeassistant-custom-component==0.13.372
+# Matches the version Home Assistant pins; 10.x breaks the pytest plugin.
+habluetooth==7.1.2
 pytest-cov
 
 # Imported by the Modbus dependency during tests; HA requirement installs are mocked.
